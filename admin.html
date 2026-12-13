@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>歌枠リクエスト管理画面</title>
+<style>
+  :root{
+    --bg:#f4f2fa;
+    --surface:#ffffff;
+    --surface-2:#efeaf8;
+    --ink:#2b2440;
+    --ink-soft:#6b6484;
+    --line:#ddd6ee;
+    --accent:#6d5bd0;
+    --accent-ink:#ffffff;
+    --accent-soft:#e7e1fb;
+    --gold:#c99a2e;
+    --ok:#2e7d5b;
+    --ok-bg:#e2f2e9;
+    --mid:#9a6a14;
+    --mid-bg:#f8ecd2;
+    --low:#7a5aa8;
+    --low-bg:#ece5f8;
+    --danger:#b3373f;
+    --danger-bg:#fbe7e8;
+    --night-1:#171233;
+    --night-2:#2c2160;
+    --night-ink:#f3efff;
+    --night-soft:#bdb2e8;
+    --shadow:0 10px 30px rgba(43,32,96,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12101f;
+      --surface:#1d1a30;
+      --surface-2:#262140;
+      --ink:#ece8fa;
+      --ink-soft:#a79fd0;
+      --line:#38325a;
+      --accent:#9a86f0;
+      --accent-ink:#171233;
+      --accent-soft:#2e2760;
+      --ok-bg:#173a2b;
+      --mid-bg:#3d3012;
+      --low-bg:#2c2350;
+      --danger-bg:#40202a;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),label.file-btn{min-height:2.5rem}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px 56px}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;
+    background:linear-gradient(160deg,var(--night-1),var(--night-2) 70%);
+    color:var(--night-ink);
+    border-radius:0 0 28px 28px;
+    padding:38px 20px 30px;
+    text-align:center;
+  }
+  .star{position:absolute;color:#fff;pointer-events:none;background:currentColor;
+    clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);
+    filter:drop-shadow(0 0 6px currentColor);animation:twinkle 3.4s ease-in-out infinite}
+  .star.gold{color:#ffd98a}.star.pink{color:#ffc4dd}
+  @keyframes twinkle{0%,100%{opacity:.25;transform:scale(.8) rotate(0deg)}50%{opacity:1;transform:scale(1.12) rotate(12deg)}}
+  @media (prefers-reduced-motion: reduce){
+    .star{animation:none}
+    html{scroll-behavior:auto}
+  }
+  .hero .greet{letter-spacing:.35em;font-size:.8rem;color:var(--night-soft);margin:0 0 8px}
+  .hero h1{
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    font-weight:600;font-size:clamp(1.55rem,5.4vw,2.4rem);
+    margin:0 0 10px;letter-spacing:.06em;position:relative;z-index:1;
+  }
+  .hero p.lead{margin:0 auto;max-width:620px;color:var(--night-soft);font-size:.95rem;position:relative;z-index:1;word-break:auto-phrase;line-break:strict;text-wrap:pretty}
+  .hero p.lead .nb{white-space:nowrap}
+  .hero .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px;position:relative;z-index:1}
+  .chip{border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 14px;font-size:.82rem;background:rgba(255,255,255,.08)}
+  .chip strong{font-weight:700}
+
+  /* ---------- flow steps ---------- */
+  .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 4px}
+  .flow .step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px;box-shadow:var(--shadow)}
+  .flow .num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:.9rem;margin-bottom:8px}
+  .flow h2{font-size:1rem;margin:0 0 4px}
+  .flow p{margin:0;font-size:.86rem;color:var(--ink-soft)}
+  @media (max-width:640px){.flow{grid-template-columns:1fr}}
+
+  /* ---------- toolbar ---------- */
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-top:18px}
+  .stats{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;margin-bottom:14px}
+  .stats .total{font-size:1.05rem;font-weight:700}
+  .stats .total b{font-size:1.5rem;color:var(--accent)}
+  .stats .sub{font-size:.85rem;color:var(--ink-soft)}
+  .dirty{display:none;font-size:.82rem;font-weight:700;color:var(--mid);background:var(--mid-bg);border-radius:999px;padding:3px 12px}
+  .dirty.on{display:inline-block}
+  .actions{display:flex;flex-wrap:wrap;gap:10px}
+  .actions .push-right{margin-left:auto}
+  @media (max-width:640px){.actions .push-right{margin-left:0}}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:8px 18px;font-weight:600;font-size:.92rem;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.ghost-danger{color:var(--danger)}
+  .btn svg{width:17px;height:17px;flex:none}
+  label.file-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:8px 18px;font-weight:600;font-size:.92rem;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+  label.file-btn:hover{border-color:var(--accent)}
+  label.file-btn svg{width:17px;height:17px}
+  input[type="file"].hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .note{font-size:.83rem;color:var(--ink-soft);margin:12px 0 0}
+  .status-msg{display:none;margin-top:12px;border-radius:12px;padding:10px 14px;font-size:.9rem}
+  .status-msg.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+  .status-msg.err{display:block;background:var(--danger-bg);color:var(--danger)}
+
+  /* ---------- filters ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .filters .search{flex:1 1 220px;position:relative}
+  .filters input[type="search"],.filters select{
+    width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);
+    color:var(--ink);padding:8px 14px;font:inherit;font-size:.95rem;
+  }
+  .filters select{flex:0 1 170px;width:auto}
+  @media (max-width:640px){.filters select{flex:1 1 140px;width:100%}}
+  .count-line{font-size:.88rem;color:var(--ink-soft);margin:14px 2px 8px}
+
+  /* ---------- form panel ---------- */
+  #formPanel{display:none}
+  #formPanel.open{display:block}
+  #formPanel h2{margin:0 0 4px;font-size:1.1rem}
+  #formPanel .hint{margin:0 0 14px;font-size:.86rem;color:var(--ink-soft)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-grid .full{grid-column:1/-1}
+  @media (max-width:640px){.form-grid{grid-template-columns:1fr}}
+  .field label{display:block;font-size:.85rem;font-weight:700;margin-bottom:5px}
+  .field input,.field select,.field textarea{
+    width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);
+    color:var(--ink);padding:9px 14px;font:inherit;font-size:.95rem;
+  }
+  .field textarea{resize:vertical;min-height:64px}
+  .field input:focus,.field select:focus,.field textarea:focus,.filters input:focus,.filters select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .form-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+  /* ---------- song list ---------- */
+  .table-wrap{overflow:visible}
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  th,td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.93rem}
+  th{background:var(--surface-2);font-size:.8rem;letter-spacing:.05em;color:var(--ink-soft);white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.title{font-weight:700}
+  td .artist{display:block;font-weight:400;color:var(--ink-soft);font-size:.85rem}
+  td.memo{color:var(--ink-soft);max-width:260px}
+  .badge{display:inline-block;border-radius:999px;padding:2px 11px;font-size:.8rem;font-weight:700;white-space:nowrap}
+  .badge.ok{background:var(--ok-bg);color:var(--ok)}
+  .badge.mid{background:var(--mid-bg);color:var(--mid)}
+  .badge.low{background:var(--low-bg);color:var(--low)}
+  .genre{white-space:nowrap}
+  .row-actions{display:flex;gap:6px;white-space:nowrap}
+  .mini-btn{min-height:2.25rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:4px 13px;font-size:.85rem;font-weight:600}
+  .mini-btn:hover{border-color:var(--accent)}
+  .mini-btn.del{color:var(--danger)}
+  .mini-btn.confirm{background:var(--danger);border-color:var(--danger);color:#fff}
+  .changed-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-left:6px;vertical-align:middle}
+  .empty{padding:34px 18px;text-align:center;color:var(--ink-soft);background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius)}
+  @media (max-width:720px){
+    table,thead,tbody,tr,td{display:block}
+    thead{display:none}
+    tr{border-bottom:1px solid var(--line);padding:10px 4px}
+    tr:last-child{border-bottom:none}
+    td{border-bottom:none;padding:3px 14px}
+    td.memo{max-width:none}
+    td.cell-actions{padding-top:8px;padding-bottom:12px}
+  }
+
+  /* ---------- guide ---------- */
+  .guide h2{margin:0 0 10px;font-size:1.08rem}
+  .guide ol{margin:0;padding-left:1.4em;font-size:.92rem}
+  .guide li{margin-bottom:6px}
+  .guide code{background:var(--surface-2);border-radius:6px;padding:1px 7px;font-size:.88em}
+  .guide .cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+  @media (max-width:640px){.guide .cols{grid-template-columns:1fr}}
+  .csv-sample{width:100%;border-collapse:collapse;margin-top:6px;font-size:.85rem}
+  .csv-sample th,.csv-sample td{border:1px solid var(--line);padding:6px 10px;background:var(--surface)}
+  .csv-sample th{background:var(--surface-2)}
+  footer{margin-top:26px;text-align:center;font-size:.82rem;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+
+<header class="hero" id="hero">
+  <p class="greet">ご き げ ん よ う</p>
+  <h1>歌枠リクエスト管理画面</h1>
+  <p class="lead">トリム専用のレパートリー編集画面。ここで曲を直して<span class="nb">最後にCSVファイルをダウンロードし、</span>GitHubの <strong>songs.csv</strong> と置き換えると<span class="nb">公開ページに反映されます。</span></p>
+  <div class="chips">
+    <span class="chip">保存先ファイル：<strong>songs.csv</strong></span>
+    <span class="chip">いまの登録数：<strong id="chipCount">0曲</strong></span>
+    <span class="chip">保存方式：<strong>A（ダウンロード → GitHubへアップロード）</strong></span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- flow -->
+  <div class="flow" aria-label="反映までの流れ">
+    <div class="step"><span class="num">1</span><h2>この画面で編集する</h2><p>曲の追加・編集・削除、CSVの一括取り込みができます。この時点ではまだ公開ページは変わりません。</p></div>
+    <div class="step"><span class="num">2</span><h2>CSVをダウンロード</h2><p>「CSVをダウンロード」を押すと、今の一覧が songs.csv になって手元に保存されます。</p></div>
+    <div class="step"><span class="num">3</span><h2>GitHubで置き換える</h2><p>GitHubのリポジトリで songs.csv を新しいファイルに差し替えると、公開ページに反映されます。</p></div>
+  </div>
+
+  <!-- toolbar -->
+  <section class="panel" aria-label="データの操作">
+    <div class="stats">
+      <span class="total">登録曲数 <b id="totalCount">0</b> 曲</span>
+      <span class="sub" id="levelStats"></span>
+      <span class="dirty" id="dirtyBadge">未ダウンロードの変更があります</span>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="addBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        曲を追加する
+      </button>
+      <button type="button" class="btn" id="downloadBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        CSVをダウンロード
+      </button>
+      <button type="button" class="btn" id="templateBtn">CSVの見本をダウンロード</button>
+      <button type="button" class="btn ghost-danger" id="resetBtn">一覧を空にする</button>
+      <label class="file-btn push-right" for="csvFile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4l4 4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        CSVを取り込む
+      </label>
+      <input type="file" id="csvFile" class="hidden" accept=".csv,text/csv" />
+    </div>
+    <p class="note">CSVを取り込むと、今の一覧は取り込んだ内容に置き換わります。ダウンロードするまで、変更はこの画面の中だけです。画面を閉じると消えるので、編集が終わったら必ずダウンロードしてください。</p>
+    <div class="status-msg" id="statusMsg" role="status"></div>
+  </section>
+
+  <!-- add / edit form -->
+  <section class="panel" id="formPanel" aria-label="曲の追加と編集">
+    <h2 id="formTitle">曲を追加する</h2>
+    <p class="hint">曲名とアーティストは必須です。保存ボタンで一覧に反映されます（公開ページへの反映はCSVのダウンロードとGitHubへのアップロード後です）。</p>
+    <form id="songForm">
+      <div class="form-grid">
+        <div class="field">
+          <label for="fTitle">曲名 ＊</label>
+          <input type="text" id="fTitle" required maxlength="120" placeholder="例：夜に駆ける" />
+        </div>
+        <div class="field">
+          <label for="fArtist">アーティスト ＊</label>
+          <input type="text" id="fArtist" required maxlength="120" placeholder="例：YOASOBI" />
+        </div>
+        <div class="field">
+          <label for="fGenre">ジャンル</label>
+          <input type="text" id="fGenre" list="genreList" maxlength="40" placeholder="例：J-POP" />
+          <datalist id="genreList">
+            <option value="J-POP"></option><option value="アニソン"></option>
+            <option value="ボカロ"></option><option value="バラード"></option>
+            <option value="洋楽"></option><option value="昭和歌謡"></option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="fLevel">習熟度</label>
+          <select id="fLevel">
+            <option value="歌える">歌える</option>
+            <option value="歌えそう">歌えそう</option>
+            <option value="練習中">練習中</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="fMemo">備考</label>
+          <textarea id="fMemo" maxlength="200" placeholder="例：キーは原曲キー。サビだけ自信あり など"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn primary" id="formSubmit">一覧に追加する</button>
+        <button type="button" class="btn" id="formCancel">キャンセル</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- filters -->
+  <div class="filters">
+    <div class="search">
+      <input type="search" id="searchInput" placeholder="曲名・アーティスト・備考で検索" aria-label="検索" />
+    </div>
+    <select id="genreFilter" aria-label="ジャンルで絞り込み"><option value="">ジャンル：すべて</option></select>
+    <select id="levelFilter" aria-label="習熟度で絞り込み">
+      <option value="">習熟度：すべて</option>
+      <option value="歌える">歌える</option>
+      <option value="歌えそう">歌えそう</option>
+      <option value="練習中">練習中</option>
+    </select>
+    <select id="sortSelect" aria-label="並び順">
+      <option value="title">並び順：曲名順</option>
+      <option value="artist">アーティスト順</option>
+      <option value="genre">ジャンル順</option>
+      <option value="level">習熟度順</option>
+    </select>
+  </div>
+  <p class="count-line" id="countLine"></p>
+
+  <!-- list -->
+  <div class="table-wrap">
+    <table id="songTable">
+      <thead>
+        <tr><th>曲名</th><th>ジャンル</th><th>習熟度</th><th>備考</th><th>操作</th></tr>
+      </thead>
+      <tbody id="songBody"></tbody>
+    </table>
+    <div class="empty" id="emptyState" hidden>条件に合う曲がありません。検索や絞り込みを変えてみてください。</div>
+  </div>
+
+  <!-- guide -->
+  <section class="panel guide" aria-label="使い方">
+    <h2>GitHubで songs.csv を置き換える手順</h2>
+    <div class="cols">
+      <ol>
+        <li>この画面で編集して「CSVをダウンロード」を押す</li>
+        <li>GitHubのリポジトリを開いて <code>songs.csv</code> をクリック</li>
+        <li>右上の「…」または鉛筆アイコンからファイルの差し替え（Upload）を選ぶ</li>
+        <li>ダウンロードした songs.csv をアップロードして「Commit changes」を押す</li>
+        <li>少し待つと公開ページの一覧が新しい内容になります</li>
+      </ol>
+      <div>
+        <p style="margin:0 0 6px;font-size:.92rem"><strong>CSVの形式</strong>（1行目がこの見出しの並びなら、そのまま取り込めます）</p>
+        <table class="csv-sample">
+          <tr><th>曲名</th><th>アーティスト</th><th>ジャンル</th><th>習熟度</th><th>備考</th></tr>
+          <tr><td>夜に駆ける</td><td>YOASOBI</td><td>J-POP</td><td>歌える</td><td>原曲キー</td></tr>
+        </table>
+        <p style="margin:8px 0 0;font-size:.85rem;color:var(--ink-soft)">習熟度は「歌える／歌えそう／練習中」のどれかで書いてください。それ以外の言葉は「歌えそう」として取り込みます。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>この画面を開くと、同じ場所に置かれた songs.csv を読み込んで表示します。編集内容は、CSVをダウンロードしてGitHubの songs.csv と置き換えるまで公開ページには反映されません。</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var songs = [];
+  var nextId = 1;
+  var editingId = null;
+  var dirty = false;
+  var changedIds = {};
+
+  var $ = function(id){ return document.getElementById(id); };
+  var body = $("songBody"), table = $("songTable"), emptyState = $("emptyState");
+  var statusMsg = $("statusMsg"), statusTimer = null;
+
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;");
+  }
+  function levelClass(level){
+    if(level === "歌える") return "ok";
+    if(level === "練習中") return "low";
+    return "mid";
+  }
+  function showStatus(msg, isErr){
+    statusMsg.textContent = msg;
+    statusMsg.className = "status-msg " + (isErr ? "err" : "ok");
+    if(statusTimer) clearTimeout(statusTimer);
+    statusTimer = setTimeout(function(){ statusMsg.className = "status-msg"; }, 6000);
+  }
+  function markDirty(id){
+    dirty = true;
+    if(id != null) changedIds[id] = true;
+    $("dirtyBadge").className = "dirty on";
+  }
+  function clearDirty(){
+    dirty = false;
+    changedIds = {};
+    $("dirtyBadge").className = "dirty";
+  }
+
+  function rebuildGenreFilter(){
+    var sel = $("genreFilter");
+    var current = sel.value;
+    var genres = {};
+    songs.forEach(function(s){ if(s.genre) genres[s.genre] = true; });
+    var html = '<option value="">ジャンル：すべて</option>';
+    Object.keys(genres).sort().forEach(function(g){
+      html += '<option value="' + esc(g) + '">' + esc(g) + "</option>";
+    });
+    sel.innerHTML = html;
+    sel.value = current;
+  }
+
+  function filteredSongs(){
+    var q = $("searchInput").value.trim().toLowerCase();
+    var g = $("genreFilter").value;
+    var lv = $("levelFilter").value;
+    var sort = $("sortSelect").value;
+    var levelOrder = {"歌える":0, "歌えそう":1, "練習中":2};
+    var list = songs.filter(function(s){
+      if(g && s.genre !== g) return false;
+      if(lv && s.level !== lv) return false;
+      if(q){
+        var hay = (s.title + " " + s.artist + " " + s.genre + " " + s.memo).toLowerCase();
+        if(hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    list.sort(function(a,b){
+      if(sort === "artist") return a.artist.localeCompare(b.artist, "ja") || a.title.localeCompare(b.title, "ja");
+      if(sort === "genre") return a.genre.localeCompare(b.genre, "ja") || a.title.localeCompare(b.title, "ja");
+      if(sort === "level") return (levelOrder[a.level] - levelOrder[b.level]) || a.title.localeCompare(b.title, "ja");
+      return a.title.localeCompare(b.title, "ja");
+    });
+    return list;
+  }
+
+  var confirmDeleteId = null;
+
+  function render(){
+    rebuildGenreFilter();
+    var list = filteredSongs();
+    var html = "";
+    list.forEach(function(s){
+      var dot = changedIds[s.id] ? '<span class="changed-dot" title="未ダウンロードの変更"></span>' : "";
+      var delBtn = (confirmDeleteId === s.id)
+        ? '<button type="button" class="mini-btn confirm" data-act="del-confirm" data-id="' + s.id + '">本当に削除</button>'
+          + '<button type="button" class="mini-btn" data-act="del-cancel">やめる</button>'
+        : '<button type="button" class="mini-btn" data-act="edit" data-id="' + s.id + '">編集</button>'
+          + '<button type="button" class="mini-btn del" data-act="del" data-id="' + s.id + '">削除</button>';
+      html += "<tr>"
+        + '<td class="title">' + esc(s.title) + dot + '<span class="artist">' + esc(s.artist) + "</span></td>"
+        + '<td class="genre">' + esc(s.genre || "—") + "</td>"
+        + '<td><span class="badge ' + levelClass(s.level) + '">' + esc(s.level) + "</span></td>"
+        + '<td class="memo">' + esc(s.memo || "—") + "</td>"
+        + '<td class="cell-actions"><div class="row-actions">' + delBtn + "</div></td>"
+        + "</tr>";
+    });
+    body.innerHTML = html;
+    table.style.display = list.length ? "" : "none";
+    emptyState.hidden = list.length > 0;
+    emptyState.textContent = songs.length
+      ? "条件に合う曲がありません。検索や絞り込みを変えてみてください。"
+      : "まだ曲が登録されていません。「曲を追加する」ボタンか、右上の「CSVを取り込む」から登録してください。";
+    $("countLine").textContent = "表示中 " + list.length + " 曲 ／ 全 " + songs.length + " 曲";
+    $("totalCount").textContent = songs.length;
+    $("chipCount").textContent = songs.length + "曲";
+    var counts = {"歌える":0,"歌えそう":0,"練習中":0};
+    songs.forEach(function(s){ if(counts[s.level] != null) counts[s.level]++; });
+    $("levelStats").textContent = "歌える " + counts["歌える"] + "曲 ・ 歌えそう " + counts["歌えそう"] + "曲 ・ 練習中 " + counts["練習中"] + "曲";
+  }
+
+  /* ---------- form ---------- */
+  function openForm(song){
+    $("formPanel").className = "panel open";
+    if(song){
+      editingId = song.id;
+      $("formTitle").textContent = "曲を編集する";
+      $("formSubmit").textContent = "変更を一覧に反映する";
+      $("fTitle").value = song.title;
+      $("fArtist").value = song.artist;
+      $("fGenre").value = song.genre;
+      $("fLevel").value = song.level;
+      $("fMemo").value = song.memo;
+    } else {
+      editingId = null;
+      $("formTitle").textContent = "曲を追加する";
+      $("formSubmit").textContent = "一覧に追加する";
+      $("songForm").reset();
+      $("fLevel").value = "歌える";
+    }
+    $("formPanel").scrollIntoView({behavior:"smooth", block:"start"});
+    setTimeout(function(){ $("fTitle").focus(); }, 250);
+  }
+  function closeForm(){
+    $("formPanel").className = "panel";
+    editingId = null;
+    $("songForm").reset();
+  }
+  $("addBtn").addEventListener("click", function(){ openForm(null); });
+  $("formCancel").addEventListener("click", closeForm);
+  $("songForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var data = {
+      title: $("fTitle").value.trim(),
+      artist: $("fArtist").value.trim(),
+      genre: $("fGenre").value.trim(),
+      level: $("fLevel").value,
+      memo: $("fMemo").value.trim()
+    };
+    if(!data.title || !data.artist){ showStatus("曲名とアーティストを入力してください。", true); return; }
+    if(editingId != null){
+      for(var i=0;i<songs.length;i++){
+        if(songs[i].id === editingId){
+          songs[i].title = data.title; songs[i].artist = data.artist;
+          songs[i].genre = data.genre; songs[i].level = data.level; songs[i].memo = data.memo;
+          markDirty(editingId);
+          break;
+        }
+      }
+      showStatus("「" + data.title + "」を更新しました。CSVをダウンロードしてGitHubに反映してください。");
+    } else {
+      var s = {id: nextId++, title:data.title, artist:data.artist, genre:data.genre, level:data.level, memo:data.memo};
+      songs.push(s);
+      markDirty(s.id);
+      showStatus("「" + data.title + "」を追加しました。CSVをダウンロードしてGitHubに反映してください。");
+    }
+    closeForm();
+    render();
+  });
+
+  /* ---------- row actions ---------- */
+  body.addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-act]");
+    if(!btn) return;
+    var act = btn.getAttribute("data-act");
+    var id = parseInt(btn.getAttribute("data-id"), 10);
+    if(act === "edit"){
+      confirmDeleteId = null;
+      var song = null;
+      songs.forEach(function(s){ if(s.id === id) song = s; });
+      if(song){ render(); openForm(song); }
+    } else if(act === "del"){
+      confirmDeleteId = id;
+      render();
+    } else if(act === "del-cancel"){
+      confirmDeleteId = null;
+      render();
+    } else if(act === "del-confirm"){
+      var removed = null;
+      songs = songs.filter(function(s){
+        if(s.id === id){ removed = s; return false; }
+        return true;
+      });
+      confirmDeleteId = null;
+      if(editingId === id) closeForm();
+      markDirty(null);
+      render();
+      if(removed) showStatus("「" + removed.title + "」を削除しました。CSVをダウンロードしてGitHubに反映してください。");
+    }
+  });
+
+  /* ---------- filters ---------- */
+  ["searchInput","genreFilter","levelFilter","sortSelect"].forEach(function(id){
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", render);
+  });
+
+  /* ---------- CSV ---------- */
+  function csvEscape(v){
+    v = String(v == null ? "" : v);
+    if(/[",\n\r]/.test(v)) return '"' + v.replace(/"/g,'""') + '"';
+    return v;
+  }
+  function songsToCsv(list){
+    var lines = ["曲名,アーティスト,ジャンル,習熟度,備考"];
+    list.forEach(function(s){
+      lines.push([s.title, s.artist, s.genre, s.level, s.memo].map(csvEscape).join(","));
+    });
+    return "\uFEFF" + lines.join("\r\n") + "\r\n";
+  }
+  function downloadFile(name, text){
+    var blob = new Blob([text], {type:"text/csv;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  }
+  $("downloadBtn").addEventListener("click", function(){
+    if(!songs.length){ showStatus("登録曲が0曲です。先に曲を追加してください。", true); return; }
+    downloadFile("songs.csv", songsToCsv(songs));
+    clearDirty();
+    render();
+    showStatus("songs.csv をダウンロードしました（" + songs.length + "曲）。GitHubのリポジトリでこのファイルに置き換えてください。");
+  });
+  $("templateBtn").addEventListener("click", function(){
+    var sample = [
+      {title:"曲名をここに", artist:"アーティスト名", genre:"J-POP", level:"歌える", memo:"備考は空でもOK"}
+    ];
+    downloadFile("songs-template.csv", songsToCsv(sample));
+    showStatus("CSVの見本をダウンロードしました。この並びで作ればそのまま取り込めます。");
+  });
+  var resetArmed = false, resetTimer = null;
+  $("resetBtn").addEventListener("click", function(){
+    var btn = this;
+    if(!songs.length){ showStatus("一覧はすでに空です。", true); return; }
+    if(!resetArmed){
+      resetArmed = true;
+      btn.textContent = "本当に空にしますか？";
+      if(resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(function(){ resetArmed = false; btn.textContent = "一覧を空にする"; }, 3500);
+      return;
+    }
+    if(resetTimer) clearTimeout(resetTimer);
+    resetArmed = false;
+    btn.textContent = "一覧を空にする";
+    songs = [];
+    confirmDeleteId = null;
+    closeForm();
+    markDirty(null);
+    render();
+    showStatus("一覧を空にしました。曲を追加するかCSVを取り込んでから、CSVをダウンロードしてください。");
+  });
+
+  function parseCsv(text){
+    if(text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    var rows = [], row = [], field = "", inQuotes = false, i, c;
+    for(i=0;i<text.length;i++){
+      c = text[i];
+      if(inQuotes){
+        if(c === '"'){
+          if(text[i+1] === '"'){ field += '"'; i++; }
+          else inQuotes = false;
+        } else field += c;
+      } else if(c === '"'){
+        inQuotes = true;
+      } else if(c === ","){
+        row.push(field); field = "";
+      } else if(c === "\n" || c === "\r"){
+        if(c === "\r" && text[i+1] === "\n") i++;
+        row.push(field); field = "";
+        rows.push(row); row = [];
+      } else field += c;
+    }
+    if(field !== "" || row.length){ row.push(field); rows.push(row); }
+    return rows.filter(function(r){
+      return r.length > 1 || (r.length === 1 && r[0].trim() !== "");
+    });
+  }
+  function normalizeLevel(v){
+    v = (v || "").trim();
+    if(v === "歌える" || v === "練習中") return v;
+    return "歌えそう";
+  }
+  $("csvFile").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var rows = parseCsv(String(reader.result || ""));
+        if(!rows.length){ showStatus("CSVの中身が空でした。", true); return; }
+        var start = 0;
+        var head = rows[0].map(function(h){ return h.trim(); });
+        if(head[0] === "曲名" || head[0].toLowerCase() === "title") start = 1;
+        var imported = [];
+        for(var i=start;i<rows.length;i++){
+          var r = rows[i];
+          var title = (r[0] || "").trim();
+          var artist = (r[1] || "").trim();
+          if(!title && !artist) continue;
+          imported.push({
+            id: nextId++,
+            title: title || "（曲名なし）",
+            artist: artist,
+            genre: (r[2] || "").trim(),
+            level: normalizeLevel(r[3]),
+            memo: (r[4] || "").trim()
+          });
+        }
+        if(!imported.length){ showStatus("取り込める曲が見つかりませんでした。CSVの形式を確認してください。", true); return; }
+        songs = imported;
+        confirmDeleteId = null;
+        closeForm();
+        dirty = false; changedIds = {};
+        imported.forEach(function(s){ changedIds[s.id] = true; });
+        dirty = true;
+        $("dirtyBadge").className = "dirty on";
+        $("searchInput").value = "";
+        $("genreFilter").value = "";
+        $("levelFilter").value = "";
+        render();
+        showStatus(imported.length + "曲を取り込みました。内容を確認して、CSVをダウンロードしてGitHubに反映してください。");
+      } catch(err){
+        showStatus("CSVの読み込みに失敗しました。ファイルを確認してください。", true);
+      }
+    };
+    reader.onerror = function(){ showStatus("ファイルの読み込みに失敗しました。", true); };
+    reader.readAsText(file, "UTF-8");
+  });
+
+  /* ---------- load songs.csv placed next to this page ---------- */
+  function rowsToSongs(rows){
+    if(!rows.length) return [];
+    var head = rows[0].map(function(h){ return h.trim(); });
+    var start = (head[0] === "曲名" || head[0].toLowerCase() === "title") ? 1 : 0;
+    var out = [];
+    for(var i=start;i<rows.length;i++){
+      var r = rows[i];
+      var title = (r[0] || "").trim();
+      var artist = (r[1] || "").trim();
+      if(!title && !artist) continue;
+      out.push({
+        id: nextId++,
+        title: title || "（曲名なし）",
+        artist: artist,
+        genre: (r[2] || "").trim(),
+        level: normalizeLevel(r[3]),
+        memo: (r[4] || "").trim()
+      });
+    }
+    return out;
+  }
+  function loadRemoteCsv(){
+    if(!window.fetch) return;
+    fetch("songs.csv", {cache:"no-store"}).then(function(res){
+      if(!res.ok) return null;
+      return res.text();
+    }).then(function(text){
+      if(text == null) return;
+      var t = String(text).replace(/^\uFEFF/, "").replace(/^\s+/, "");
+      if(!t || t.charAt(0) === "<") return;
+      var loaded = rowsToSongs(parseCsv(text));
+      if(!loaded.length) return;
+      songs = loaded;
+      clearDirty();
+      render();
+      showStatus("songs.csv を読み込みました（" + loaded.length + "曲）。");
+    }).catch(function(){ /* songs.csv が無い場所では空の一覧から開始します */ });
+  }
+
+  /* ---------- hero stars ---------- */
+  (function(){
+    var hero = $("hero");
+    var colors = ["", "gold", "pink"];
+    var spots = [
+      [6,18,22],[14,64,15],[22,30,26],[33,78,16],[44,14,19],[55,66,14],
+      [64,26,24],[73,80,17],[82,20,21],[90,58,27],[96,34,15],[50,88,13]
+    ];
+    spots.forEach(function(sp, idx){
+      var el = document.createElement("span");
+      el.className = "star " + colors[idx % 3];
+      el.style.left = sp[0] + "%";
+      el.style.top = sp[1] + "%";
+      el.style.width = sp[2] + "px";
+      el.style.height = sp[2] + "px";
+      el.style.animationDelay = (idx * 0.45) + "s";
+      hero.appendChild(el);
+    });
+    for(var i=0;i<16;i++){
+      var d = document.createElement("span");
+      d.className = "star";
+      var size = 6 + Math.random() * 4;
+      d.style.left = (Math.random() * 98) + "%";
+      d.style.top = (Math.random() * 92) + "%";
+      d.style.width = size + "px";
+      d.style.height = size + "px";
+      d.style.opacity = 0.35 + Math.random() * 0.35;
+      d.style.animationDelay = (Math.random() * 3) + "s";
+      hero.appendChild(d);
+    }
+  })();
+
+  render();
+  loadRemoteCsv();
+})();
+</script>
+</body>
+</html>

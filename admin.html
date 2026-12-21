@@ -136,6 +136,7 @@
     color:var(--ink);padding:8px 14px;font:inherit;font-size:.95rem;
   }
   .filters select{flex:0 1 170px;width:auto}
+  .filters .filter-reset-row{flex-basis:100%}
   @media (max-width:640px){.filters select{flex:1 1 140px;width:100%}}
   .count-line{font-size:.88rem;color:var(--ink-soft);margin:14px 2px 8px}
 
@@ -322,6 +323,9 @@
       <option value="genre">ジャンル順</option>
       <option value="level">習熟度順</option>
     </select>
+    <div class="filter-reset-row">
+      <button type="button" class="btn" id="resetFiltersBtn">検索項目を初期化する</button>
+    </div>
   </div>
   <p class="count-line" id="countLine"></p>
 
@@ -673,6 +677,15 @@
   });
 
   /* ---------- filters ---------- */
+  $("resetFiltersBtn").addEventListener("click", function(){
+    $("searchInput").value = "";
+    $("genreFilter").value = "";
+    $("levelFilter").value = "";
+    $("sourceFilter").value = "";
+    $("sortSelect").value = "title";
+    render();
+  });
+
   ["searchInput","genreFilter","levelFilter","sourceFilter","sortSelect"].forEach(function(id){
     $(id).addEventListener("input", render);
     $(id).addEventListener("change", render);

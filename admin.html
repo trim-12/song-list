@@ -784,7 +784,6 @@
             genre: (r[2] || "").trim(),
             level: normalizeLevel(r[3]),
             memo: (r[4] || "").trim(),
-        source: (r[5] || "").trim(),
             source: (r[5] || "").trim()
           });
         }
@@ -826,7 +825,8 @@
         artist: artist,
         genre: (r[2] || "").trim(),
         level: normalizeLevel(r[3]),
-        memo: (r[4] || "").trim()
+        memo: (r[4] || "").trim(),
+        source: (r[5] || "").trim()
       });
     }
     return out;

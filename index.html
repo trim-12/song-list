@@ -214,6 +214,7 @@ td.note{ color:var(--ink-2); font-size:.88rem;}
 .badge{
 display:inline-block; border-radius:999px; padding:2px 12px; font-size:.78rem; font-weight:900; white-space:nowrap;
 }
+.source-badge{ background:transparent; border:1.5px solid var(--gold, #c9a227); color:var(--gold, #c9a227);}
 .lv-best{ background:var(--lv-best-bg); color:var(--lv-best-fg);}
 .lv-good{ background:var(--lv-good-bg); color:var(--lv-good-fg);}
 .lv-practice{ background:var(--lv-practice-bg); color:var(--lv-practice-fg);}
@@ -373,6 +374,7 @@ html{ scroll-behavior:auto;}
 </div>
 <div class="random-opt">
 <label><input type="checkbox" id="onlyReady" checked /> <span id="onlyReadyLabel">「歌える」「歌えそう」の曲だけから選ぶ</span></label>
+<label><input type="checkbox" id="onlySource" /> <span>音源ありの曲だけから選ぶ</span></label>
 </div>
 </div>
 </div>
@@ -380,7 +382,7 @@ html{ scroll-behavior:auto;}
 <div class="card table-card" style="margin-top:14px;">
 <table>
 <thead>
-<tr><th>曲名</th><th>アーティスト</th><th>ジャンル</th><th>備考</th><th>習熟度</th><th></th></tr>
+<tr><th>曲名</th><th>アーティスト</th><th>ジャンル</th><th>備考</th><th>習熟度</th><th>音源</th><th></th></tr>
 </thead>
 <tbody id="songBody"></tbody>
 </table>
@@ -599,9 +601,12 @@ return list;
 function randomPoolFrom(list){
 var onlyReadyEl = document.getElementById("onlyReady");
 var onlyReady = onlyReadyEl ? onlyReadyEl.checked : true;
+var onlySourceEl = document.getElementById("onlySource");
+var onlySource = onlySourceEl ? onlySourceEl.checked : false;
 var ready = LEVELS.slice(0, 2);
 var lowest = LEVELS.length > 1 ? LEVELS[LEVELS.length - 1] : null;
 return list.filter(function(s){
+if (onlySource && !s.source) return false;
 if (!s.level) return !onlyReady;
 if (onlyReady) return ready.indexOf(s.level) !== -1;
 return lowest ? s.level !== lowest : true;
@@ -625,14 +630,16 @@ var btn = added
 ? '<button class="req-btn added" type="button" disabled>候補に入っています</button>'
 : '<button class="req-btn" type="button" data-req="' + idx + '">＋ リクエスト</button>';
 var badge = s.level ? '<span class="badge ' + levelClass(s.level) + '">' + esc(s.level) + '</span>' : '';
+var sourceBadge = s.source ? '<span class="badge source-badge">音源あり</span>' : '';
 return '<tr>' +
 '<td class="title">' + esc(s.title) + '</td>' +
 '<td>' + esc(s.artist) + '</td>' +
 '<td class="pc-only">' + esc(s.genre || "—") + '</td>' +
 '<td class="note pc-only">' + esc(s.note || "—") + '</td>' +
 '<td class="pc-only">' + badge + '</td>' +
+'<td class="pc-only">' + (sourceBadge || '—') + '</td>' +
 '<td class="pc-only">' + btn + '</td>' +
-'<td class="sp-only meta-line">' + badge + '<span style="color:var(--ink-2);font-size:.85rem;">' + (s.note? esc(s.note) + " ・ ": "") + esc(s.genre) + '</span></td>' +
+'<td class="sp-only meta-line">' + badge + sourceBadge + '<span style="color:var(--ink-2);font-size:.85rem;">' + (s.note? esc(s.note) + " ・ ": "") + esc(s.genre) + '</span></td>' +
 '<td class="sp-only action-cell">' + btn + '</td>' +
 '</tr>';
 }).join("");
@@ -708,6 +715,7 @@ var randomResult = document.getElementById("randomResult");
 var picked = null;
 
 document.getElementById("onlyReady").addEventListener("change", function(){ updateRandomPoolLabel(); });
+document.getElementById("onlySource").addEventListener("change", function(){ updateRandomPoolLabel(); });
 
 randomBtn.addEventListener("click", function(){
 var pool = randomPoolFrom(filtered());

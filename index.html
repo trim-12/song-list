@@ -193,6 +193,8 @@ cursor:pointer; min-height:38px;
 .chip[aria-pressed="true"]{ background:var(--night); border-color:var(--night); color:#ffe9a8;}
 @media (prefers-color-scheme: dark){.chip[aria-pressed="true"]{ background:var(--indigo); border-color:var(--indigo); color:#fff;}}
 .filter-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+.clear-search-btn{ margin-left:auto; border:1.5px solid var(--rose); color:var(--rose); background:transparent; border-radius:999px; padding:6px 18px; font-family:inherit; font-weight:900; font-size:.88rem; cursor:pointer; min-height:38px;}
+.clear-search-btn:hover{ background:var(--rose); color:#fff;}
 .filter-row label{ font-size:.85rem; font-weight:700; color:var(--ink-2);}
 .filter-row select{
 font-family:inherit; font-size:.92rem; padding:8px 12px; border-radius:10px;
@@ -350,6 +352,7 @@ html{ scroll-behavior:auto;}
 <option value="title">曲名順</option>
 <option value="level">習熟度順</option>
 </select>
+<button class="clear-search-btn" id="clearSearchBtn" type="button">クリア</button>
 </div>
 </div>
 
@@ -374,7 +377,7 @@ html{ scroll-behavior:auto;}
 </div>
 <div class="random-opt">
 <label><input type="checkbox" id="onlyReady" checked /> <span id="onlyReadyLabel">「歌える」「歌えそう」の曲だけから選ぶ</span></label>
-<label><input type="checkbox" id="onlySource" /> <span>音源ありの曲だけから選ぶ</span></label>
+<label><input type="checkbox" id="onlySource" checked /> <span>音源ありの曲だけから選ぶ</span></label>
 </div>
 </div>
 </div>
@@ -716,6 +719,14 @@ var picked = null;
 
 document.getElementById("onlyReady").addEventListener("change", function(){ updateRandomPoolLabel(); });
 document.getElementById("onlySource").addEventListener("change", function(){ updateRandomPoolLabel(); });
+
+document.getElementById("clearSearchBtn").addEventListener("click", function(){
+document.getElementById("searchInput").value = "";
+state.q = "";
+picked = null;
+randomResult.innerHTML = '<span class="r-empty">ボタンを押すと、ここに曲が表示されます。</span>';
+render();
+});
 
 randomBtn.addEventListener("click", function(){
 var pool = randomPoolFrom(filtered());

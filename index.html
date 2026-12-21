@@ -90,18 +90,18 @@ filter:drop-shadow(0 0 3px var(--c,#ffffff));
 0%,100%{ opacity:.95; transform:scale(1) rotate(0deg);}
 50%{ opacity:.35; transform:scale(.7) rotate(18deg);}
 }
-.hero-inner{ position:relative; z-index:1; max-width:760px; margin:0 auto;}
-.hero.greet{ font-size:.85rem; letter-spacing:.35em; color:#c9cdf5; margin:0 0 10px;}
+.hero-inner{ position:relative; z-index:1; max-width:912px; margin:0 auto;}
+.hero .greet{ font-size:1.02rem; letter-spacing:.35em; color:#c9cdf5; margin:0 0 10px;}
 .hero h1{
 font-family:"Shippori Mincho", serif; font-weight:800;
-font-size:clamp(1.9rem, 6vw, 3rem); line-height:1.25; margin:0 0 12px;
+font-size:clamp(2.28rem, 7.2vw, 3.6rem); line-height:1.25; margin:0 0 12px;
 }
 .hero h1.accent{ color:#f0b7c4;}
-.hero p.lead{ margin:0 auto 18px; max-width:560px; color:#d8daf2; font-size:.98rem;}
+.hero p.lead{ margin:0 auto 18px; max-width:672px; color:#d8daf2; font-size:1.18rem;}
 .hero-meta{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
 .hero-meta span{
 border:1px solid rgba(255,255,255,.35); border-radius:999px;
-padding:5px 14px; font-size:.82rem; background:rgba(255,255,255,.08);
+padding:6px 17px; font-size:.98rem; background:rgba(255,255,255,.08);
 }
 .hero-meta b{ color:#ffe9a8; font-weight:900;}
 /* ---------- layout ---------- */
@@ -193,6 +193,7 @@ cursor:pointer; min-height:38px;
 .chip[aria-pressed="true"]{ background:var(--night); border-color:var(--night); color:#ffe9a8;}
 @media (prefers-color-scheme: dark){.chip[aria-pressed="true"]{ background:var(--indigo); border-color:var(--indigo); color:#fff;}}
 .filter-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+.joysound-note{ font-size:.85rem; color:var(--ink-2);}
 .clear-search-btn{ margin-left:auto; border:1.5px solid var(--rose); color:var(--rose); background:transparent; border-radius:999px; padding:6px 18px; font-family:inherit; font-weight:900; font-size:.88rem; cursor:pointer; min-height:38px;}
 .clear-search-btn:hover{ background:var(--rose); color:#fff;}
 .filter-row label{ font-size:.85rem; font-weight:700; color:var(--ink-2);}
@@ -352,6 +353,7 @@ html{ scroll-behavior:auto;}
 <option value="title">曲名順</option>
 <option value="level">習熟度順</option>
 </select>
+<span class="joysound-note">JOYSOUND歌枠の場合は音源なしでも曲がある場合があります</span>
 <button class="clear-search-btn" id="clearSearchBtn" type="button">クリア</button>
 </div>
 </div>

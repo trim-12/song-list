@@ -737,7 +737,7 @@ clearInterval(timer);
 picked = target;
 randomResult.innerHTML =
 '<div class="r-title">✦ ' + esc(target.title) + '／' + esc(target.artist) + '</div>' +
-(target.note || target.level? '<div class="r-artist">' + (target.note? esc(target.note): "") + (target.level? (target.note? "　": "") + '<span class="badge ' + levelClass(target.level) + '">' + esc(target.level) + '</span>': "") + '</div>': "") +
+(target.note || target.level || target.source? '<div class="r-artist">' + (target.note? esc(target.note): "") + (target.level? (target.note? "　": "") + '<span class="badge ' + levelClass(target.level) + '">' + esc(target.level) + '</span>': "") + (target.source? ((target.note || target.level)? "　": "") + '<span class="badge source-badge">音源あり</span>': "") + '</div>': "") +
 '<div class="r-actions">' +
 '<button class="btn btn-gold" type="button" id="pickReqBtn">この曲をリクエストする</button>' +
 '<button class="btn btn-outline-w" type="button" id="pickAgainBtn">もう一度選ぶ</button>' +

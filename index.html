@@ -723,6 +723,15 @@ document.getElementById("onlySource").addEventListener("change", function(){ upd
 document.getElementById("clearSearchBtn").addEventListener("click", function(){
 document.getElementById("searchInput").value = "";
 state.q = "";
+state.genre = "all";
+state.level = "all";
+state.source = "all";
+state.sort = "title";
+document.getElementById("levelSelect").value = "all";
+document.getElementById("sourceSelect").value = "all";
+document.getElementById("sortSelect").value = "title";
+var chips = document.querySelectorAll("#genreChips .chip");
+for (var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-genre") === "all"? "true": "false");
 picked = null;
 randomResult.innerHTML = '<span class="r-empty">ボタンを押すと、ここに曲が表示されます。</span>';
 render();

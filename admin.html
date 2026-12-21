@@ -175,6 +175,8 @@
   .mini-btn:hover{border-color:var(--accent)}
   .mini-btn.del{color:var(--danger)}
   .mini-btn.confirm{background:var(--danger);border-color:var(--danger);color:#fff}
+  a.mini-btn{display:inline-flex;align-items:center;text-decoration:none}
+  a.mini-btn.source-btn{color:var(--accent);border-color:var(--accent);font-weight:700;white-space:nowrap}
   .changed-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-left:6px;vertical-align:middle}
   .empty{padding:34px 18px;text-align:center;color:var(--ink-soft);background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius)}
   @media (max-width:720px){
@@ -253,7 +255,7 @@
   <!-- add / edit form -->
   <section class="panel" id="formPanel" aria-label="曲の追加と編集">
     <h2 id="formTitle">曲を追加する</h2>
-    <p class="hint">曲名とアーティストは必須です。保存ボタンで一覧に反映されます（公開ページへの反映はCSVのダウンロードとGitHubへのアップロード後です）。</p>
+    <p class="hint">曲名とアーティストは必須です。保存ボタンで一覧に反映されます（公開ページへの反映はCSVのダウンロードとGitHubへのアップロード後です）。曲を追加するとき備考が空欄だと、Wikipediaからタイアップ情報を探して自動で入れます（見つからないときは空欄のまま追加します）。</p>
     <form id="songForm">
       <div class="form-grid">
         <div class="field">
@@ -280,6 +282,10 @@
             <option value="歌えそう">歌えそう</option>
             <option value="練習中">練習中</option>
           </select>
+        </div>
+        <div class="field full">
+          <label for="fSource">音源URL</label>
+          <input type="text" id="fSource" maxlength="500" placeholder="例：https://www.youtube.com/watch?v=..." inputmode="url" />
         </div>
         <div class="field full">
           <label for="fMemo">備考</label>
@@ -318,7 +324,7 @@
   <div class="table-wrap">
     <table id="songTable">
       <thead>
-        <tr><th>曲名</th><th>ジャンル</th><th>習熟度</th><th>備考</th><th>操作</th></tr>
+        <tr><th>曲名</th><th>ジャンル</th><th>習熟度</th><th>音源</th><th>備考</th><th>操作</th></tr>
       </thead>
       <tbody id="songBody"></tbody>
     </table>
@@ -339,8 +345,8 @@
       <div>
         <p style="margin:0 0 6px;font-size:.92rem"><strong>CSVの形式</strong>（1行目がこの見出しの並びなら、そのまま取り込めます）</p>
         <table class="csv-sample">
-          <tr><th>曲名</th><th>アーティスト</th><th>ジャンル</th><th>習熟度</th><th>備考</th></tr>
-          <tr><td>夜に駆ける</td><td>YOASOBI</td><td>J-POP</td><td>歌える</td><td>原曲キー</td></tr>
+          <tr><th>曲名</th><th>アーティスト</th><th>ジャンル</th><th>習熟度</th><th>備考</th><th>音源URL</th></tr>
+          <tr><td>夜に駆ける</td><td>YOASOBI</td><td>J-POP</td><td>歌える</td><td>原曲キー</td><td>https://www.youtube.com/...</td></tr>
         </table>
         <p style="margin:8px 0 0;font-size:.85rem;color:var(--ink-soft)">習熟度は「歌える／歌えそう／練習中」のどれかで書いてください。それ以外の言葉は「歌えそう」として取り込みます。</p>
       </div>
@@ -430,6 +436,14 @@
 
   var confirmDeleteId = null;
 
+  function sourceCell(s){
+    var url = String(s.source || "").trim();
+    if(/^https?:\/\//i.test(url)){
+      return '<a class="mini-btn source-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">音源有り</a>';
+    }
+    return "—";
+  }
+
   function render(){
     rebuildGenreFilter();
     var list = filteredSongs();
@@ -445,6 +459,7 @@
         + '<td class="title">' + esc(s.title) + dot + '<span class="artist">' + esc(s.artist) + "</span></td>"
         + '<td class="genre">' + esc(s.genre || "—") + "</td>"
         + '<td><span class="badge ' + levelClass(s.level) + '">' + esc(s.level) + "</span></td>"
+        + '<td class="source">' + sourceCell(s) + "</td>"
         + '<td class="memo">' + esc(s.memo || "—") + "</td>"
         + '<td class="cell-actions"><div class="row-actions">' + delBtn + "</div></td>"
         + "</tr>";
@@ -474,6 +489,7 @@
       $("fArtist").value = song.artist;
       $("fGenre").value = song.genre;
       $("fLevel").value = song.level;
+      $("fSource").value = song.source || "";
       $("fMemo").value = song.memo;
     } else {
       editingId = null;
@@ -492,6 +508,99 @@
   }
   $("addBtn").addEventListener("click", function(){ openForm(null); });
   $("formCancel").addEventListener("click", closeForm);
+  function saveSong(data, memoNote){
+    if(editingId != null){
+      for(var i=0;i<songs.length;i++){
+        if(songs[i].id === editingId){
+          songs[i].title = data.title; songs[i].artist = data.artist;
+          songs[i].genre = data.genre; songs[i].level = data.level;
+          songs[i].source = data.source; songs[i].memo = data.memo;
+          markDirty(editingId);
+          break;
+        }
+      }
+      showStatus("「" + data.title + "」を更新しました。CSVをダウンロードしてGitHubに反映してください。");
+    } else {
+      var s = {id: nextId++, title:data.title, artist:data.artist, genre:data.genre, level:data.level, source:data.source, memo:data.memo};
+      songs.push(s);
+      markDirty(s.id);
+      showStatus("「" + data.title + "」を追加しました。" + (memoNote || "") + "CSVをダウンロードしてGitHubに反映してください。");
+    }
+    closeForm();
+    render();
+  }
+
+  /* ---------- 備考の自動取得（Wikipedia） ---------- */
+  function fetchWithTimeout(url, ms){
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var timer = setTimeout(function(){ if(!done){ done = true; reject(new Error("timeout")); } }, ms);
+      fetch(url).then(function(res){
+        if(done) return;
+        done = true; clearTimeout(timer);
+        if(!res.ok){ reject(new Error("http " + res.status)); return; }
+        resolve(res.json());
+      }).catch(function(err){
+        if(done) return;
+        done = true; clearTimeout(timer);
+        reject(err);
+      });
+    });
+  }
+  function cleanMemoLine(line, title){
+    var t = String(line || "").trim();
+    t = t.replace(/^[・\-\*\s]+/, "");
+    t = t.replace(/（[^）]*）\s*$/, "").trim();
+    if(!t || t === title) return "";
+    if(t.length > 120) t = t.slice(0, 120);
+    return t;
+  }
+  function memoFromExtract(extract, title){
+    var text = String(extract || "");
+    // タイアップの節があれば、その最初の項目を使う
+    var sec = text.match(/==+\s*タイアップ\s*==+([\s\S]*?)(?:\n==+[^=]|$)/);
+    if(sec){
+      var lines = sec[1].split("\n");
+      for(var i=0;i<lines.length;i++){
+        var cleaned = cleanMemoLine(lines[i], title);
+        if(cleaned) return cleaned;
+      }
+    }
+    // なければ冒頭の文から主題歌などの記述を探す
+    var intro = text.split(/\n==+/)[0];
+    var sentences = intro.split("。");
+    var keywords = ["主題歌", "テーマソング", "CMソング", "挿入歌", "オープニング", "エンディング"];
+    for(var j=0;j<sentences.length;j++){
+      var sentence = sentences[j].trim();
+      for(var k=0;k<keywords.length;k++){
+        if(sentence.indexOf(keywords[k]) !== -1){
+          sentence = sentence.replace(/^.*?は、/, "").replace(/に起用されている$/, "").replace(/として起用されている$/, "").trim();
+          if(sentence && sentence.length <= 120) return sentence;
+        }
+      }
+    }
+    return "";
+  }
+  function fetchMemoFromWikipedia(title, artist){
+    var api = "https://ja.wikipedia.org/w/api.php";
+    var searchUrl = api + "?action=query&list=search&srlimit=5&format=json&origin=*&srsearch=" + encodeURIComponent(title + " " + artist);
+    return fetchWithTimeout(searchUrl, 8000).then(function(data){
+      var results = (data && data.query && data.query.search) || [];
+      var page = null;
+      for(var i=0;i<results.length;i++){
+        if(results[i].title.indexOf(title) !== -1){ page = results[i].title; break; }
+      }
+      if(!page) return "";
+      var extractUrl = api + "?action=query&prop=extracts&explaintext=1&format=json&origin=*&titles=" + encodeURIComponent(page);
+      return fetchWithTimeout(extractUrl, 8000).then(function(data2){
+        var pages = (data2 && data2.query && data2.query.pages) || {};
+        var extract = "";
+        Object.keys(pages).forEach(function(key){ extract = pages[key].extract || ""; });
+        return memoFromExtract(extract, title);
+      });
+    });
+  }
+
   $("songForm").addEventListener("submit", function(e){
     e.preventDefault();
     var data = {
@@ -499,27 +608,29 @@
       artist: $("fArtist").value.trim(),
       genre: $("fGenre").value.trim(),
       level: $("fLevel").value,
+      source: $("fSource").value.trim(),
       memo: $("fMemo").value.trim()
     };
     if(!data.title || !data.artist){ showStatus("曲名とアーティストを入力してください。", true); return; }
-    if(editingId != null){
-      for(var i=0;i<songs.length;i++){
-        if(songs[i].id === editingId){
-          songs[i].title = data.title; songs[i].artist = data.artist;
-          songs[i].genre = data.genre; songs[i].level = data.level; songs[i].memo = data.memo;
-          markDirty(editingId);
-          break;
+    if(editingId == null && !data.memo && window.fetch){
+      var submitBtn = $("formSubmit");
+      submitBtn.disabled = true;
+      showStatus("備考が空欄なので、Wikipediaでタイアップ情報を探しています…");
+      fetchMemoFromWikipedia(data.title, data.artist).then(function(memo){
+        submitBtn.disabled = false;
+        if(memo){
+          data.memo = memo;
+          saveSong(data, "備考に「" + memo + "」を自動で入れました。");
+        } else {
+          saveSong(data, "備考の自動取得では見つからなかったので、空欄のまま追加しました。");
         }
-      }
-      showStatus("「" + data.title + "」を更新しました。CSVをダウンロードしてGitHubに反映してください。");
-    } else {
-      var s = {id: nextId++, title:data.title, artist:data.artist, genre:data.genre, level:data.level, memo:data.memo};
-      songs.push(s);
-      markDirty(s.id);
-      showStatus("「" + data.title + "」を追加しました。CSVをダウンロードしてGitHubに反映してください。");
+      }).catch(function(){
+        submitBtn.disabled = false;
+        saveSong(data, "備考の自動取得ができなかったので、空欄のまま追加しました。");
+      });
+      return;
     }
-    closeForm();
-    render();
+    saveSong(data, "");
   });
 
   /* ---------- row actions ---------- */
@@ -566,9 +677,9 @@
     return v;
   }
   function songsToCsv(list){
-    var lines = ["曲名,アーティスト,ジャンル,習熟度,備考"];
+    var lines = ["曲名,アーティスト,ジャンル,習熟度,備考,音源URL"];
     list.forEach(function(s){
-      lines.push([s.title, s.artist, s.genre, s.level, s.memo].map(csvEscape).join(","));
+      lines.push([s.title, s.artist, s.genre, s.level, s.memo, s.source || ""].map(csvEscape).join(","));
     });
     return "\uFEFF" + lines.join("\r\n") + "\r\n";
   }
@@ -591,7 +702,7 @@
   });
   $("templateBtn").addEventListener("click", function(){
     var sample = [
-      {title:"曲名をここに", artist:"アーティスト名", genre:"J-POP", level:"歌える", memo:"備考は空でもOK"}
+      {title:"曲名をここに", artist:"アーティスト名", genre:"J-POP", level:"歌える", memo:"備考は空でもOK", source:""}
     ];
     downloadFile("songs-template.csv", songsToCsv(sample));
     showStatus("CSVの見本をダウンロードしました。この並びで作ればそのまま取り込めます。");
@@ -672,7 +783,9 @@
             artist: artist,
             genre: (r[2] || "").trim(),
             level: normalizeLevel(r[3]),
-            memo: (r[4] || "").trim()
+            memo: (r[4] || "").trim(),
+        source: (r[5] || "").trim(),
+            source: (r[5] || "").trim()
           });
         }
         if(!imported.length){ showStatus("取り込める曲が見つかりませんでした。CSVの形式を確認してください。", true); return; }

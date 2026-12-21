@@ -311,6 +311,11 @@
       <option value="歌えそう">歌えそう</option>
       <option value="練習中">練習中</option>
     </select>
+    <select id="sourceFilter" aria-label="音源で絞り込み">
+      <option value="">音源：すべて</option>
+      <option value="yes">音源あり</option>
+      <option value="no">音源なし</option>
+    </select>
     <select id="sortSelect" aria-label="並び順">
       <option value="title">並び順：曲名順</option>
       <option value="artist">アーティスト順</option>
@@ -414,11 +419,14 @@
     var q = $("searchInput").value.trim().toLowerCase();
     var g = $("genreFilter").value;
     var lv = $("levelFilter").value;
+    var src = $("sourceFilter").value;
     var sort = $("sortSelect").value;
     var levelOrder = {"歌える":0, "歌えそう":1, "練習中":2};
     var list = songs.filter(function(s){
       if(g && s.genre !== g) return false;
       if(lv && s.level !== lv) return false;
+      if(src === "yes" && !s.source) return false;
+      if(src === "no" && s.source) return false;
       if(q){
         var hay = (s.title + " " + s.artist + " " + s.genre + " " + s.memo).toLowerCase();
         if(hay.indexOf(q) === -1) return false;
@@ -665,7 +673,7 @@
   });
 
   /* ---------- filters ---------- */
-  ["searchInput","genreFilter","levelFilter","sortSelect"].forEach(function(id){
+  ["searchInput","genreFilter","levelFilter","sourceFilter","sortSelect"].forEach(function(id){
     $(id).addEventListener("input", render);
     $(id).addEventListener("change", render);
   });
@@ -798,6 +806,7 @@
         $("searchInput").value = "";
         $("genreFilter").value = "";
         $("levelFilter").value = "";
+        $("sourceFilter").value = "";
         render();
         showStatus(imported.length + "曲を取り込みました。内容を確認して、CSVをダウンロードしてGitHubに反映してください。");
       } catch(err){

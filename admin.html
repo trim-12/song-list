@@ -236,16 +236,16 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         曲を追加する
       </button>
-      <button type="button" class="btn" id="downloadBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
-        CSVをダウンロード
-      </button>
       <button type="button" class="btn" id="templateBtn">CSVの見本をダウンロード</button>
-      <button type="button" class="btn ghost-danger" id="resetBtn">一覧を空にする</button>
-      <label class="file-btn push-right" for="csvFile">
+      <button type="button" class="btn ghost-danger" id="resetBtn">CSVの中身を空にする</button>
+      <label class="file-btn" for="csvFile">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4l4 4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
         CSVを取り込む
       </label>
+      <button type="button" class="btn push-right" id="downloadBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l4-4m-4 4l-4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        CSVをダウンロード
+      </button>
       <input type="file" id="csvFile" class="hidden" accept=".csv,text/csv" />
     </div>
     <p class="note">CSVを取り込むと、今の一覧は取り込んだ内容に置き換わります。ダウンロードするまで、変更はこの画面の中だけです。画面を閉じると消えるので、編集が終わったら必ずダウンロードしてください。</p>
@@ -723,18 +723,18 @@
       resetArmed = true;
       btn.textContent = "本当に空にしますか？";
       if(resetTimer) clearTimeout(resetTimer);
-      resetTimer = setTimeout(function(){ resetArmed = false; btn.textContent = "一覧を空にする"; }, 3500);
+      resetTimer = setTimeout(function(){ resetArmed = false; btn.textContent = "CSVの中身を空にする"; }, 3500);
       return;
     }
     if(resetTimer) clearTimeout(resetTimer);
     resetArmed = false;
-    btn.textContent = "一覧を空にする";
+    btn.textContent = "CSVの中身を空にする";
     songs = [];
     confirmDeleteId = null;
     closeForm();
     markDirty(null);
     render();
-    showStatus("一覧を空にしました。曲を追加するかCSVを取り込んでから、CSVをダウンロードしてください。");
+    showStatus("CSVの中身を空にしました。曲を追加するかCSVを取り込んでから、CSVをダウンロードしてください。");
   });
 
   function parseCsv(text){

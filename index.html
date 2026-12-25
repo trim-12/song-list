@@ -313,8 +313,8 @@ html{ scroll-behavior:auto;}
 <div class="card howto">
 <ol>
 <li><div><b>曲を探す</b><span>検索やジャンル絞り込みで、歌ってほしい曲を見つけてください。</span></div></li>
-<li><div><b>曲を選ぶ</b><span>曲の「リクエスト」ボタンを押すと、候補に入ります。候補は1曲だけです。</span></div></li>
-<li><div><b>コメントで送る</b><span>候補の曲のコメント用テキストをコピーして、配信のコメント欄に貼るだけです。</span></div></li>
+<li><div><b>曲を選ぶ</b><span>曲の「この曲をリクエストする」ボタンを押すと、リクエスト用のテキストがコピーされます。</span></div></li>
+<li><div><b>コメントで送る</b><span>コピーされたテキストを、そのまま配信のチャットに貼り付けて送信してください。</span></div></li>
 </ol>
 </div>
 </section>
@@ -403,13 +403,6 @@ html{ scroll-behavior:auto;}
 
 <footer>Trim — 歌枠リクエストページ</footer>
 
-<div class="queue-tray" id="queueTray" aria-live="polite">
-<div class="queue-inner">
-<div class="q-text">リクエスト候補（1曲）：<b id="queueText"></b></div>
-<button class="btn btn-gold" id="copyBtn" type="button">コメント用テキストをコピー</button>
-<button class="btn btn-outline-w" id="clearBtn" type="button">クリア</button>
-</div>
-</div>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -630,10 +623,7 @@ updateRandomPoolLabel();
 emptyState.hidden = list.length!== 0;
 body.innerHTML = list.map(function(s){
 var idx = SONGS.indexOf(s);
-var added = inQueue(s);
-var btn = added
-? '<button class="req-btn added" type="button" disabled>候補に入っています</button>'
-: '<button class="req-btn" type="button" data-req="' + idx + '">＋ リクエスト</button>';
+var btn = '<button class="req-btn" type="button" data-req="' + idx + '">この曲をリクエストする</button>';
 var badge = s.level ? '<span class="badge ' + levelClass(s.level) + '">' + esc(s.level) + '</span>' : '';
 var sourceBadge = s.source ? '<span class="badge source-badge">音源あり</span>' : '';
 return '<tr>' +
@@ -651,28 +641,25 @@ return '<tr>' +
 var btns = body.querySelectorAll("[data-req]");
 for (var i = 0; i < btns.length; i++){
 btns[i].addEventListener("click", function(){
-addToQueue(SONGS[Number(this.getAttribute("data-req"))]);
+copyRequest(SONGS[Number(this.getAttribute("data-req"))]);
 });
 }
 }
 
-function renderQueue(){
-var tray = document.getElementById("queueTray");
-if (state.queue.length === 0){ tray.classList.remove("show"); return;}
-document.getElementById("queueText").textContent =
-state.queue.map(function(s){ return "「" + s.title + "」";}).join("、");
-tray.classList.add("show");
+function copyRequest(song){
+var text = "Listから「" + song.title + "／" + song.artist + "」をリクエスト♪";
+function done(){ showToast("テキストをコピーしたよ、そのままチャットに貼り付けて送信してね");}
+if (navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done, function(){ fallback();});
+} else { fallback();}
+function fallback(){
+var ta = document.createElement("textarea");
+ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta); ta.select();
+try { document.execCommand("copy"); done();}
+catch(e){ showToast("コピーできませんでした：" + text);}
+document.body.removeChild(ta);
 }
-
-function addToQueue(song){
-if (inQueue(song)) return;
-if (state.queue.length >= 1){
-showToast("候補は1曲までです。いまの候補をクリアしてから選び直してください。");
-return;
-}
-state.queue.push(song);
-render(); renderQueue();
-showToast("「" + song.title + "」をリクエスト候補に入れました");
 }
 
 document.getElementById("searchInput").addEventListener("input", function(){
@@ -689,30 +676,6 @@ render();
 document.getElementById("levelSelect").addEventListener("change", function(){ state.level = this.value; render();});
 document.getElementById("sourceSelect").addEventListener("change", function(){ state.source = this.value; render();});
 document.getElementById("sortSelect").addEventListener("change", function(){ state.sort = this.value; render();});
-
-document.getElementById("clearBtn").addEventListener("click", function(){
-state.queue = []; render(); renderQueue();
-showToast("リクエスト候補をクリアしました");
-});
-
-document.getElementById("copyBtn").addEventListener("click", function(){
-if (state.queue.length === 0) return;
-var text = state.queue.map(function(s){
-return "Listから「" + s.title + "／" + s.artist + "」をリクエスト♪";
-}).join("、");
-function done(){ showToast("コメント用テキストをコピーしました。配信のコメント欄に貼ってください");}
-if (navigator.clipboard && navigator.clipboard.writeText){
-navigator.clipboard.writeText(text).then(done, function(){ fallback();});
-} else { fallback();}
-function fallback(){
-var ta = document.createElement("textarea");
-ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-document.body.appendChild(ta); ta.select();
-try { document.execCommand("copy"); done();}
-catch(e){ showToast("コピーできませんでした：" + text);}
-document.body.removeChild(ta);
-}
-});
 
 /* ---------- random pickup ---------- */
 var randomBtn = document.getElementById("randomBtn");
@@ -764,7 +727,7 @@ randomResult.innerHTML =
 '<button class="btn btn-gold" type="button" id="pickReqBtn">この曲をリクエストする</button>' +
 '<button class="btn btn-outline-w" type="button" id="pickAgainBtn">もう一度選ぶ</button>' +
 '</div>';
-document.getElementById("pickReqBtn").addEventListener("click", function(){ addToQueue(picked);});
+document.getElementById("pickReqBtn").addEventListener("click", function(){ copyRequest(picked);});
 document.getElementById("pickAgainBtn").addEventListener("click", function(){ randomBtn.click();});
 randomBtn.disabled = false;
 }
